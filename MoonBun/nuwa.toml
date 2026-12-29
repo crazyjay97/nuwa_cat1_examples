@@ -1,0 +1,9 @@
+[project]
+name = "MoonBun"
+version = "05"
+platform = "cat1"
+
+[cat1]
+board = "badge1698"
+modem = "NT26F8D0"
+base_pkg = "F8D_A"
