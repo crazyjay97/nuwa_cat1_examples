@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Halo Stack · 星环叠塔</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100svh;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 50%,#1b2350,#090c1c 69%);font:16px/1.65 system-ui,sans-serif;color:#f2f4ff;text-align:center}
+main{padding:24px 10px;max-width:540px}
+canvas{width:min(84vw,60svh,456px);height:auto;display:block;margin:20px auto 30px;cursor:pointer;touch-action:none;user-select:none;border-radius:50%;box-shadow:0 0 0 2px #465872,0 0 0 10px #080c15,0 0 0 11px #2e354b,0 25px 70px #02051288}
+h1{font-size:20px;letter-spacing:.07em;margin:0 0 5px}
+p{font-size:14px;color:#bdc7e2;margin:3px 0}b{color:#79ffe7}
+</style>
+<main>
+<canvas width="360" height="360" aria-label="星环叠塔，轻触或按空格键落块" role="button" tabindex="0"></canvas>
+<h1>星环叠塔 · HALO STACK</h1>
+<p>点按圆屏或按空格键落块，悬空部分会被切掉。</p>
+<p>连续 <b>3</b> 次精准对齐，可以补回塔面的宽度。</p>
+</main>
+<script>
+(async()=>{
+  const code = Uint8Array.from(atob('WASM_DATA'),c=>c.charCodeAt(0));
+  const {instance:{exports:g}} = await WebAssembly.instantiate(code);
+  const screen=document.querySelector('canvas'), ctx=screen.getContext('2d');
+  const image=ctx.createImageData(360,360), rgba=image.data;
+  let best=0, previous=0, tap=0;
+  try{best=Math.min(9999,Number(localStorage.getItem('halostack-best'))||0)}catch{}
+  g.boot(best);
+  screen.addEventListener('pointerdown',e=>{
+    if(e.isPrimary && e.button===0){tap=1;e.preventDefault()}
+  });
+  window.addEventListener('keydown',e=>{
+    if(e.code==='Space'||e.key==='Enter'){if(!e.repeat)tap=1;e.preventDefault()}
+  });
+  function tick(now){
+    requestAnimationFrame(tick);
+    if(now-previous<24 && !tap)return;
+    const at=g.frame(Math.min(88,Math.round(now-previous)),tap);
+    previous=now; tap=0;
+    const pixels=new Uint16Array(g.memory.buffer,at,360*360);
+    for(let i=0,j=0;i<pixels.length;i++,j+=4){
+      const c=pixels[i];
+      rgba[j]=(c>>11)*255/31;
+      rgba[j+1]=(c>>5&63)*255/63;
+      rgba[j+2]=(c&31)*255/31;
+      rgba[j+3]=255;
+    }
+    ctx.putImageData(image,0,0);
+    if(g.best()>best){
+      best=g.best();
+      try{localStorage.setItem('halostack-best',best)}catch{}
+    }
+  }
+  requestAnimationFrame(tick);
+})();
+</script>
+</html>

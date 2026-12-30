@@ -1,13 +1,20 @@
 # Nuwa Cat.1 examples
 
-Build offline games for the 360 × 360 round display on the 1698W badge. You can build the firmware, check the application package and test the game logic before connecting a badge.
+Four offline C games for the **1698W badge** and its 360 × 360 round display. Try PondHop or Halo Stack in a browser, or [build the firmware](#build-your-first-game) for NT26F8D0 / F8D_A.
+
+| [PondHop · 荷塘蹦蹦](PondHop/) | [Halo Stack · 星环叠塔](HaloStack/) |
+| :---: | :---: |
+| [![Frog jumping between lily pads](PondHop/preview/air.png)](PondHop/) | [![Twelve floors of the tower after a perfect drop](HaloStack/preview/play.png)](HaloStack/) |
+| Hold to charge and release to jump. Listen to the rising clicks and aim for the gold centre to build a combo. | Tap to place each sliding slab. The overhang falls away. Three precise drops in a row restore some width. |
+| [Offline HTML](PondHop/preview/PondHop.html) · [Demo with sound](PondHop/preview/PondHop.mp4) | [Offline HTML](HaloStack/preview/HaloStack.html) · [Demo video](HaloStack/preview/HaloStack.mp4) |
+
+**Play without a badge.** Open either Offline HTML link, choose **Download raw file** on GitHub and open the saved file in a browser. Use touch, the mouse or Space. Each file bundles the game's C logic and renderer as WebAssembly.
 
 | [MoonBun](MoonBun/) | [DiceCup](DiceCup/) |
 | :---: | :---: |
-| [![Rabbit collecting stars in a meteor shower](MoonBun/meteor.png)](MoonBun/) | [![Five dice on the round display](DiceCup/preview/dice-05.png)](DiceCup/preview/dicecup.mp4) |
-| Tilt to catch stars or drag the rabbit. Start here for a small C game with hand-drawn graphics. | Shake to roll up to twelve dice. Explore collisions, sound and idle display updates. [Watch the 12.5-second demo](DiceCup/preview/dicecup.mp4). |
-
-[**PondHop · 荷塘蹦蹦**](PondHop/) uses a single touch. Hold to charge a jump and release to land on a lily pad. Listen for rising clicks and combo chimes. [Play offline](PondHop/preview/PondHop.html) or [watch the demo with sound](PondHop/preview/PondHop.mp4).
+| [![Rabbit collecting stars in a meteor shower](MoonBun/meteor.png)](MoonBun/) | [![Five dice on the round display](DiceCup/preview/dice-05.png)](DiceCup/) |
+| Tilt the badge or drag the rabbit. Catch five stars to trigger a meteor shower and earn double points. | Shake the badge or tap to roll up to twelve dice. Watch them bounce off each other and the circular rim. |
+| [Play guide](MoonBun/#play) · [Host test](MoonBun/#test-on-your-computer) | [Play guide](DiceCup/#play) · [Demo with sound](DiceCup/preview/dicecup.mp4) |
 
 ## Build your first game
 
@@ -21,19 +28,20 @@ nuwa cat1 flash --check
 
 Look for **Offline package checks passed** and **F8D_A / APP0**. The check reads the package on disk and prints its SHA-256. It leaves USB untouched.
 
-To build another game, run `cd ../DiceCup` or `cd ../PondHop` and repeat the same two Nuwa commands. Nuwa reads each project's `nuwa.toml`, compiles the C files directly under `src/`, links the board drivers and creates a versioned application package. You can add a C file there without editing a Makefile.
+To build another game, switch to its directory with `cd ../DiceCup`, `cd ../PondHop` or `cd ../HaloStack` and repeat the two Nuwa commands. Nuwa reads each project's `nuwa.toml`, compiles the C files directly under `src/`, links the board drivers and creates a versioned application package. You can add a C file there without editing a Makefile.
 
 | Project | Application package inside the project |
 | --- | --- |
 | [MoonBun](MoonBun/nuwa.toml) | `gccout/MoonBun_NT26F8D0_05.binpkg` |
 | [DiceCup](DiceCup/nuwa.toml) | `gccout/DiceCup_NT26F8D0_03.binpkg` |
 | [PondHop](PondHop/nuwa.toml) | `gccout/PondHop_NT26F8D0_05.binpkg` |
+| [HaloStack](HaloStack/nuwa.toml) | `gccout/HaloStack_NT26F8D0_01.binpkg` |
 
 ## One-time setup
 
 These projects target **1698W · NT26F8D0 · F8D_A**. Use a path without spaces. The commands below use a POSIX shell.
 
-1. **Get a compatible CLI.** MoonBun and DiceCup use three-axis input. DiceCup and PondHop use touch starts and frame timing controls. The v0.5.1 release archives predate these features. Build [Nuwa main](https://github.com/crazyjay97/nuwa/commit/3f9efb8) with Rust and Cargo, or use a newer CLI that includes those changes. Keep `nuwa` and `nuwa-cat1` together.
+1. **Get a compatible CLI.** MoonBun and DiceCup use three-axis input. DiceCup, PondHop and Halo Stack use touch starts and frame timing controls. The v0.5.1 release archives predate these features. Build [Nuwa main](https://github.com/crazyjay97/nuwa/commit/3f9efb8) with Rust and Cargo, or use a newer CLI that includes those changes. Keep `nuwa` and `nuwa-cat1` together.
 
    ```sh
    git clone https://github.com/crazyjay97/nuwa.git
@@ -60,7 +68,9 @@ These projects target **1698W · NT26F8D0 · F8D_A**. Use a path without spaces.
 
 Open [MoonBun/src/app.c](MoonBun/src/app.c) and change `BONUS_MS` from `8000` to `4000` to halve the meteor shower. From `MoonBun/`, run `nuwa cat1 build --incremental` and then `nuwa cat1 flash --check`. Compare the SHA-256 with your first build.
 
-For a visual test on your computer, run `sh tests/run.sh --preview` from `DiceCup/` after building it. The [test harness](DiceCup/tests/main.c) sends simulated motion and touch events through the game's C renderer and uses FFmpeg to make a video with sound. [MoonBun's host test](MoonBun/#test-on-your-computer) also produces two still frames.
+After building a game, run its host tests from the project directory. [MoonBun](MoonBun/#test-on-your-computer) produces two still frames. For [DiceCup](DiceCup/tests/main.c), [PondHop](PondHop/tests/play.c) and [Halo Stack](HaloStack/tests/play.c), use `sh tests/run.sh --preview` with FFmpeg to render screenshots and a short playthrough.
+
+To rebuild the offline HTML for PondHop or Halo Stack, run `sh tools/preview.sh` with Zig 0.14.1 and Python 3, then `node tests/preview.mjs` to compare the browser output with the native test frames.
 
 Use a full `nuwa cat1 build` after changing embedded assets, the SDK or the toolchain. Save any packages you want to keep outside `gccout/` first. A full build clears that directory.
 
