@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>荷塘蹦蹦 · PondHop</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100svh;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 34%,#235b55,#073438 55%,#042328);color:#ffffe0;font:16px/1.6 system-ui,sans-serif;text-align:center}
+main{padding:28px 10px;max-width:600px}
+canvas{display:block;width:min(83vw,60svh,480px);height:auto;box-shadow:0 0 0 2px #75ab93,0 0 0 11px #092c2b,0 0 0 12px #487669,0 26px 60px #001e20;border-radius:50%;margin:0 auto 34px;touch-action:none;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+header{display:flex;align-items:center;justify-content:center;gap:18px;margin-bottom:10px}
+h1{font-size:21px;letter-spacing:.06em;margin:0}
+button{font:inherit;font-size:14px;color:#c1f9d2;cursor:pointer;border:1px solid #69ac92;border-radius:20px;background:#0c403e;padding:4px 12px}
+p{color:#c2e1da;margin:4px 0;font-size:14px}b{color:#9ef66d}strong{color:#ffe054}
+</style>
+<main>
+<canvas width="360" height="360" role="button" tabindex="0" aria-label="荷塘蹦蹦，按住蓄力，松开跳跃"></canvas>
+<header><h1>荷塘蹦蹦</h1><button title="点击循环调节音量">音量 · 大</button></header>
+<p>按住圆屏或空格键蓄力，松开起跳。</p>
+<p>听<b>蓄力声</b>判断距离，命中<strong>金色叶心</strong>可连击。</p>
+</main>
+<script>
+(async()=>{
+  const code=Uint8Array.from(atob('WASM_DATA'),c=>c.charCodeAt(0));
+  const {instance:{exports:game}}=await WebAssembly.instantiate(code);
+  const screen=document.querySelector('canvas'), ctx=screen.getContext('2d');
+  const pixels=ctx.createImageData(360,360), rgba=pixels.data;
+  const toggle=document.querySelector('button');
+  const names=['静音','小','中','大'];
+  let best=0, level=3, audio, active=null, previous=0;
+  try{
+    const value=localStorage.getItem('pondhop.vol');
+    if(value!==null && /^[0-3]$/.test(value))level=Number(value);
+  }catch{}
+  try{best=Math.max(0,Math.min(9999,Number(localStorage.getItem('pondhop.best'))||0))}catch{}
+  game.boot(best,level);
+  toggle.textContent='音量 · '+names[level];
+  function syncVolume(){
+    if(level===game.level())return;
+    level=game.level();
+    if(!toggle.disabled)toggle.textContent='音量 · '+names[level];
+    try{localStorage.setItem('pondhop.vol',level)}catch{}
+  }
+
+  function unlock(){
+    if(toggle.disabled)return;
+    try{
+      audio??=new (window.AudioContext||window.webkitAudioContext)();
+      if(audio.state!=='running')audio.resume().catch(()=>{});
+    }catch{
+      toggle.textContent='音效不可用';
+      toggle.disabled=true;
+    }
+  }
+  toggle.onclick=()=>{
+    toggle.blur();
+    unlock();
+    game.cycle();
+    syncVolume();
+    sound();
+  };
+  function sound(){
+    if(!level||!audio)return;
+    const n=game.samples();
+    if(!n)return;
+    const pcm=new Int16Array(game.memory.buffer,game.pcm(),n);
+    const buffer=audio.createBuffer(1,n,16000), data=buffer.getChannelData(0);
+    for(let i=0;i<n;i++)data[i]=pcm[i]/32768;
+    const source=audio.createBufferSource();
+    source.buffer=buffer;
+    source.connect(audio.destination);
+    source.start();
+  }
+  function draw(now,press,x=0,y=0){
+    const dt=Math.min(100,Math.max(0,now-previous));
+    previous=now;
+    const ptr=game.frame(dt,active!==null,press,x,y);
+    syncVolume();
+    const src=new Uint16Array(game.memory.buffer,ptr,360*360);
+    for(let i=0,j=0;i<src.length;i++,j+=4){
+      const c=src[i];
+      rgba[j]=(c>>11)*255/31;
+      rgba[j+1]=(c>>5&63)*255/63;
+      rgba[j+2]=(c&31)*255/31;
+      rgba[j+3]=255;
+    }
+    ctx.putImageData(pixels,0,0);
+    if(game.best()>best){
+      best=game.best();
+      try{localStorage.setItem('pondhop.best',best)}catch{}
+    }
+    sound();
+  }
+  function press(id,x,y){
+    if(active!==null)return;
+    unlock();
+    active=id;
+    draw(Math.round(performance.now()),true,x,y);
+  }
+  function release(id){
+    if(id!==active||active===null)return;
+    active=null;
+    draw(Math.round(performance.now()),false);
+  }
+  screen.onpointerdown=e=>{
+    if(e.button!==0||!e.isPrimary)return;
+    e.preventDefault();
+    screen.setPointerCapture(e.pointerId);
+    const rect=screen.getBoundingClientRect();
+    press(e.pointerId,(e.clientX-rect.left)*360/rect.width,(e.clientY-rect.top)*360/rect.height);
+  };
+  screen.onpointerup=screen.onpointercancel=screen.onlostpointercapture=e=>release(e.pointerId);
+  screen.oncontextmenu=e=>e.preventDefault();
+  window.addEventListener('keydown',e=>{
+    if(!['Space','Enter'].includes(e.code)||e.target===toggle)return;
+    e.preventDefault();
+    if(!e.repeat)press(e.code);
+  });
+  window.addEventListener('keyup',e=>release(e.code));
+  window.addEventListener('blur',()=>release(active));
+  function tick(now){
+    requestAnimationFrame(tick);
+    now=Math.round(now);
+    if(now-previous>=24)draw(now,false);
+  }
+  requestAnimationFrame(tick);
+})().catch(()=>{document.querySelector('p').textContent='加载失败，请用支持 WebAssembly 的浏览器打开。'});
+</script>
+</html>

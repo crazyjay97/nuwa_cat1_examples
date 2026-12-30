@@ -1,11 +1,13 @@
 # Nuwa Cat.1 examples
 
-Build two games for the 360 × 360 round display on the 1698W badge. Both run offline. You can build the firmware, check the application package and test the game logic before connecting a badge.
+Build offline games for the 360 × 360 round display on the 1698W badge. You can build the firmware, check the application package and test the game logic before connecting a badge.
 
 | [MoonBun](MoonBun/) | [DiceCup](DiceCup/) |
 | :---: | :---: |
 | [![Rabbit collecting stars in a meteor shower](MoonBun/meteor.png)](MoonBun/) | [![Five dice on the round display](DiceCup/preview/dice-05.png)](DiceCup/preview/dicecup.mp4) |
 | Tilt to catch stars or drag the rabbit. Start here for a small C game with hand-drawn graphics. | Shake to roll up to twelve dice. Explore collisions, sound and idle display updates. [Watch the 12.5-second demo](DiceCup/preview/dicecup.mp4). |
+
+[**PondHop · 荷塘蹦蹦**](PondHop/) uses a single touch. Hold to charge a jump and release to land on a lily pad. Listen for rising clicks and combo chimes. [Play offline](PondHop/preview/PondHop.html) or [watch the demo with sound](PondHop/preview/PondHop.mp4).
 
 ## Build your first game
 
@@ -19,18 +21,19 @@ nuwa cat1 flash --check
 
 Look for **Offline package checks passed** and **F8D_A / APP0**. The check reads the package on disk and prints its SHA-256. It leaves USB untouched.
 
-To build the second game, run `cd ../DiceCup` and repeat the same two Nuwa commands. Nuwa reads each project's `nuwa.toml`, compiles the C files directly under `src/`, links the board drivers and creates a versioned application package. You can add a C file there without editing a Makefile.
+To build another game, run `cd ../DiceCup` or `cd ../PondHop` and repeat the same two Nuwa commands. Nuwa reads each project's `nuwa.toml`, compiles the C files directly under `src/`, links the board drivers and creates a versioned application package. You can add a C file there without editing a Makefile.
 
 | Project | Application package inside the project |
 | --- | --- |
 | [MoonBun](MoonBun/nuwa.toml) | `gccout/MoonBun_NT26F8D0_05.binpkg` |
 | [DiceCup](DiceCup/nuwa.toml) | `gccout/DiceCup_NT26F8D0_03.binpkg` |
+| [PondHop](PondHop/nuwa.toml) | `gccout/PondHop_NT26F8D0_05.binpkg` |
 
 ## One-time setup
 
-Both projects target **1698W · NT26F8D0 · F8D_A**. Use a path without spaces. The commands below use a POSIX shell.
+These projects target **1698W · NT26F8D0 · F8D_A**. Use a path without spaces. The commands below use a POSIX shell.
 
-1. **Get a compatible CLI.** Both examples use three-axis input. DiceCup also uses touch starts and frame timing controls. The v0.5.1 release archives predate these features. Build [Nuwa main](https://github.com/crazyjay97/nuwa/commit/3f9efb8) with Rust and Cargo, or use a newer CLI that includes those changes. Keep `nuwa` and `nuwa-cat1` together.
+1. **Get a compatible CLI.** MoonBun and DiceCup use three-axis input. DiceCup and PondHop use touch starts and frame timing controls. The v0.5.1 release archives predate these features. Build [Nuwa main](https://github.com/crazyjay97/nuwa/commit/3f9efb8) with Rust and Cargo, or use a newer CLI that includes those changes. Keep `nuwa` and `nuwa-cat1` together.
 
    ```sh
    git clone https://github.com/crazyjay97/nuwa.git
