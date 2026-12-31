@@ -93,3 +93,7 @@ nuwa cat1 flash --check
 ```
 
 Open `src/app.c` and find the callback passed to `badge_display_run`. See [MoonBun](MoonBun/src/app.c) for tilt calibration or [DiceCup](DiceCup/src/app.c) for a loop that keeps reading the sensors while skipping unchanged LCD updates.
+
+## License
+
+These examples are released under the [MIT License](LICENSE). The separately installed SDK and toolchains have their own licenses.
